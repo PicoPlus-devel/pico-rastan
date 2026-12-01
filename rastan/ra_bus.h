@@ -82,15 +82,15 @@ static inline uint16_t *ra_m68k_ram_word(unsigned a)
         const unsigned o = a & 0xffff;
         if ((o & 0x7fff) < RA_SCN_HALF)
             return &m.scn[o >> 15][(o & 0x7fff) >> 1];
-        return &m.spare[(RA_SPARE_SCN + o) >> 1];
+        return &m.spare[(RA_SPARE_SCN + (o >> 15) * RA_SPARE_SCN_HALF + (o & 0x7fff) - RA_SCN_HALF) >> 1];
     }
     case 0xd0:
     {
         const unsigned o = a & 0xffff;
-        if (o < 0x800)
+        if (o < RA_OBJ_KEPT)
             return &m.obj[o >> 1];
         if (o < 0x4000)
-            return &m.spare[(RA_SPARE_OBJ + o) >> 1];
+            return &m.spare[(RA_SPARE_OBJ + o - RA_OBJ_KEPT) >> 1];
         return NULL;
     }
     default:

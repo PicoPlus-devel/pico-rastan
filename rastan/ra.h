@@ -35,6 +35,8 @@
 
 #include <stdint.h>
 
+#include "flashstore_core.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -230,6 +232,38 @@ typedef enum
  * are all in it. */
 ra_files_t ra_load(ra_set_id_t set, int v, const ra_io_t *io, const char *dir, void *(*alloc)(uint32_t),
                    void (*free_fn)(void *), const uint8_t **parts, uint32_t *part_sizes);
+
+/* --- The flash store (boards without PSRAM; pico_shared's flashstore_core.h)
+ * Finds the files in `want` as ra_probe does and notes in locs where each is,
+ * so that the store can stream them again without a scan of the folders.
+ * Returns the mask of the wanted files found. */
+ra_files_t ra_locate(ra_set_id_t set, ra_files_t want, const ra_io_t *io, const char *dir, fs_locs_t *locs);
+
+/* RA_P_SPARE's size: video RAM the game writes, so not in the flash store;
+ * on a board without PSRAM it comes from the SRAM heap (see ra_internal.h). */
+#define RA_SPARE_BYTES 0xb400
+
+/* Each part's size in the flash store for the variant (0: none there). */
+void ra_part_sizes(ra_set_id_t set, int v, uint32_t *sizes);
+
+/* A window of a part, ofs..ofs+size-1, built in buf from the files
+ * ra_locate found (rd reads them): the same bytes as ra_load makes.
+ * Returns 1 when done. */
+int ra_load_window(ra_set_id_t set, int v, const fs_reader_t *rd, const fs_locs_t *locs, fs_stream_t *st,
+                   const uint8_t *extra, int part, uint32_t ofs, uint32_t size, uint8_t *buf);
+
+/* The store's description of a version (ra_flash.c): its parts, and how to
+ * build them, from dir through io. ctx must stay while s is used. */
+typedef struct
+{
+    ra_set_id_t set;
+    int variant;
+    const ra_io_t *io;
+    const char *dir;
+    fs_reader_t rd;
+} ra_flash_ctx_t;
+void ra_flash_set(fs_set_t *s, ra_flash_ctx_t *ctx, ra_set_id_t set, int v, const ra_io_t *io,
+                  const char *dir);
 
 /* --- Life cycle ------------------------------------------------------------ */
 

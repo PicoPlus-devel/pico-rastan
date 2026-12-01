@@ -29,12 +29,17 @@ extern "C" {
 /* The PC080SN's RAM, 64 KB: the background's map (0000-3fff), its X scroll
  * per line (4000-41ff), the foreground's map (8000-bfff) and its X scroll
  * (c000-c1ff). The rest has no known use; what the game stores there is kept
- * in PSRAM (RA_P_SPARE). The same for the PC090OJ's 16 KB: the 256 sprites
- * (0000-07ff) here, the rest, its control word at 1bfe included, in PSRAM. */
+ * in RA_P_SPARE (PSRAM, or the SRAM heap on a board without). The same for
+ * the PC090OJ's 16 KB: the 256 sprites (0000-07ff) here, the rest, its
+ * control word at 1bfe included, in RA_P_SPARE. RA_P_SPARE holds only what
+ * is not kept here: of each half of the PC080SN's RAM the bytes after the
+ * first RA_SCN_HALF, then the PC090OJ's after its sprites. */
 #define RA_SCN_HALF 0x4200 /* bytes of each half kept here */
-#define RA_SPARE_SCN 0     /* RA_P_SPARE: the PC080SN's 64 KB, then */
-#define RA_SPARE_OBJ 0x10000 /* the PC090OJ's 16 KB */
-#define RA_SPARE_SIZE 0x14000
+#define RA_OBJ_KEPT 0x800  /* the PC090OJ's bytes kept here */
+#define RA_SPARE_SCN_HALF (0x8000 - RA_SCN_HALF)             /* RA_P_SPARE: each half's rest, */
+#define RA_SPARE_SCN 0
+#define RA_SPARE_OBJ (2 * RA_SPARE_SCN_HALF)                 /* then the PC090OJ's */
+#define RA_SPARE_SIZE (RA_SPARE_OBJ + 0x4000 - RA_OBJ_KEPT) /* 0xb400 */
 
 /* The PC060HA (MAME's tc0140syt_device) */
 typedef struct
