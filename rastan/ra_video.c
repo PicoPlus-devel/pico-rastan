@@ -87,7 +87,7 @@ void RA_HOT(ra_render_begin)(void)
     if (m.palette_dirty)
         rebuild_palette();
 
-    const uint16_t ctrl = m.spare[(RA_SPARE_OBJ + 0x1bfe) >> 1];
+    const uint16_t ctrl = m.spare[(RA_SPARE_OBJ + 0x1bfe - RA_OBJ_KEPT) >> 1];
     const int colbank = (m.sprite_ctrl & 0xe0) >> 1;
     const uint32_t nsprites = m.part_size[RA_P_SPRITES] / 128;
     nspr = 0;

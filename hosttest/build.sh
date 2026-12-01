@@ -24,7 +24,7 @@ OPT=${OPT:--O1 -g -fsanitize=address -fno-omit-frame-pointer}
 COMMON=(
   $OPT -Wall -Wextra -Wno-unused-parameter -Wno-sign-compare
   -D_DEFAULT_SOURCE -DRA_M68K_PROFILE=1 ${DEFS:-}
-  -I rastan -I rastan/musashi -I third_party/miniz
+  -I rastan -I rastan/musashi -I third_party/miniz -I pico_shared
   -DMINIZ_NO_STDIO -DMINIZ_NO_TIME -DMINIZ_NO_ARCHIVE_APIS -DMINIZ_NO_DEFLATE_APIS
   -DMINIZ_NO_ZLIB_APIS -DMINIZ_NO_ZLIB_COMPATIBLE_NAMES
 )
@@ -43,6 +43,8 @@ C_SRC=(
   rastan/ym2151.c
   rastan/msm5205.c
   rastan/romload.c
+  rastan/ra_flash.c
+  pico_shared/flashstore_core.c
   third_party/miniz/miniz.c
 )
 MUSASHI=(

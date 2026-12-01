@@ -13,6 +13,7 @@
 #include "ra_internal.h"
 
 #include <stdlib.h>
+#include <string.h>
 
 typedef struct
 {
@@ -141,4 +142,99 @@ fail:
         part_sizes[p] = 0;
     }
     return 0;
+}
+
+/* ---------------------------------------------------------------------------
+ * A window of a part at a time (the flash store, pico_shared's
+ * flashstore_core.h), the same bytes as ra_load's: the regions are zero where
+ * no file is; the program's word k is (even[k] << 8) | odd[k]; a graphics
+ * part's byte 2i is the even lane's byte i, 2i+1 the odd lane's, each with its
+ * nibbles swapped (interleave_gfx). RA_P_SPARE is the game's RAM: not here.
+ * ------------------------------------------------------------------------ */
+_Static_assert(RA_SPARE_BYTES == RA_SPARE_SIZE, "RA_SPARE_BYTES");
+
+void ra_part_sizes(ra_set_id_t set, int v, uint32_t *sizes)
+{
+    (void)v;
+    const ra_set_info_t *s = &ra_sets[set];
+    for (int p = 0; p < RA_P_COUNT; p++)
+        sizes[p] = 0;
+    sizes[RA_P_MAIN] = 2 * s->region_size[RA_R_MAIN_EVEN];
+    sizes[RA_P_SOUND] = s->region_size[RA_R_SOUND];
+    sizes[RA_P_TILES] = 2 * s->region_size[RA_R_TILES_EVEN];
+    sizes[RA_P_SPRITES] = 2 * s->region_size[RA_R_SPRITES_EVEN];
+    sizes[RA_P_ADPCM] = s->region_size[RA_R_ADPCM];
+}
+
+typedef struct
+{
+    const ra_set_info_t *s;
+    ra_files_t want;
+} files_ctx_t;
+
+/* file i: its region (the key), in one run from its offset */
+static int file_runs(void *ctx, int i, uint32_t *size, uint32_t *crc, fs_run_t *runs)
+{
+    const files_ctx_t *c = (const files_ctx_t *)ctx;
+    if (!(c->want >> i & 1))
+        return 0;
+    const ra_romfile_t *f = &c->s->files[i];
+    *size = f->size;
+    *crc = f->crc;
+    runs[0] = (fs_run_t){f->region, 0, f->size, f->offset};
+    return 1;
+}
+
+int ra_load_window(ra_set_id_t set, int v, const fs_reader_t *rd, const fs_locs_t *locs, fs_stream_t *st,
+                   const uint8_t *extra, int part, uint32_t ofs, uint32_t size, uint8_t *buf)
+{
+    (void)extra;
+    uint32_t sizes[RA_P_COUNT];
+    ra_part_sizes(set, v, sizes);
+    if (part < 0 || part >= RA_P_COUNT || !size || ofs + size > sizes[part] || (ofs | size) & 1)
+        return 0;
+    fs_window_t w;
+    memset(&w, 0, sizeof(w));
+    memset(buf, 0, size);
+    int gfx = 0;
+    switch (part)
+    {
+    case RA_P_MAIN:
+        /* a word is (even << 8) | odd, the host little-endian */
+        w.want[0] = (fs_want_t){RA_R_MAIN_EVEN, ofs / 2, (ofs + size) / 2, buf + 1, 2, 0};
+        w.want[1] = (fs_want_t){RA_R_MAIN_ODD, ofs / 2, (ofs + size) / 2, buf, 2, 0};
+        w.nwant = 2;
+        break;
+    case RA_P_SOUND:
+        w.want[0] = (fs_want_t){RA_R_SOUND, ofs, ofs + size, buf, 1, 0};
+        w.nwant = 1;
+        break;
+    case RA_P_ADPCM:
+        w.want[0] = (fs_want_t){RA_R_ADPCM, ofs, ofs + size, buf, 1, 0};
+        w.nwant = 1;
+        break;
+    case RA_P_TILES:
+    case RA_P_SPRITES:
+    {
+        const int even = part == RA_P_TILES ? RA_R_TILES_EVEN : RA_R_SPRITES_EVEN;
+        const int odd = part == RA_P_TILES ? RA_R_TILES_ODD : RA_R_SPRITES_ODD;
+        w.want[0] = (fs_want_t){even, ofs / 2, (ofs + size) / 2, buf, 2, 0};
+        w.want[1] = (fs_want_t){odd, ofs / 2, (ofs + size) / 2, buf + 1, 2, 0};
+        w.nwant = 2;
+        gfx = 1;
+        break;
+    }
+    default:
+        return 0;
+    }
+    files_ctx_t c = {&ra_sets[set], ra_variant_files(set, v)};
+    w.file = file_runs;
+    w.ctx = &c;
+    w.nfiles = ra_sets[set].nfiles;
+    if (!fs_window_fill(&w, rd, locs, st))
+        return 0;
+    if (gfx)
+        for (uint32_t i = 0; i < size; i++)
+            buf[i] = (uint8_t)((buf[i] << 4) | (buf[i] >> 4));
+    return 1;
 }
