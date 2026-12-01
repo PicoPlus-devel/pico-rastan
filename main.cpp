@@ -539,45 +539,112 @@ static int pickVariant(int s, ra_files_t found)
 // ---------------------------------------------------------------------------
 // The sets that can be played: complete on the card
 // ---------------------------------------------------------------------------
+// The least flash a version of the set takes in the store.
+static uint32_t storeLeast(int set)
+{
+    uint32_t least = UINT32_MAX;
+    for (int v = 0; v < ra_sets[set].nvariants; v++)
+    {
+        const uint32_t need = storeNeed(set, v);
+        if (need < least)
+            least = need;
+    }
+    return least;
+}
+
+// Whether the set's folder is on the card.
+static bool setFolderThere(int set)
+{
+    char dir[48];
+    setDir(set, dir, sizeof(dir));
+    FILINFO fno;
+    return f_stat(dir, &fno) == FR_OK && (fno.fattrib & AM_DIR);
+}
+
+// The probe on the screen: a row per set, filled in as its files are looked
+// for (reading the card can take seconds on some boards).
+#define SCR_OK rgb(96, 255, 96)
+#define SCR_DIM rgb(120, 120, 120)
+#define PROBE_ROW 6 // the first set's row
+
+static void drawProbeScreen()
+{
+    screenClear(SCR_BG);
+    screenText(-1, 1, "picoRastan", SCR_HI, SCR_BG);
+    screenText(1, 3, "Looking for the games in " ROMROOT, SCR_FG, SCR_BG);
+    if (!FlashStore::usePsram())
+    {
+        char buf[48];
+        snprintf(buf, sizeof(buf), "No PSRAM: they run from flash (%lu KB)", (unsigned long)flashRoomKB);
+        screenText(1, 4, buf, SCR_FG, SCR_BG);
+    }
+}
+
+static void drawProbeRow(int set, const char *status, uint16_t fg)
+{
+    char buf[48];
+    snprintf(buf, sizeof(buf), "%-26.26s %-12.12s", ra_sets[set].title, status);
+    screenText(1, PROBE_ROW + set, buf, fg, SCR_BG);
+}
+
+// The sets that can be played. Without PSRAM, the card is read only where it
+// has to be (some boards read it slowly): the set in the flash store plays
+// without the card, so its files are not looked for, and of a set no
+// version of which fits the store only its folder is.
 static void probeSets()
 {
     char dir[48];
     flashRoomKB = FlashStore::room() / 1024;
+    drawProbeScreen();
+    bool anyTooLarge = false;
     for (int s = 0; s < RA_SET_COUNT; s++)
     {
         available[s] = -1;
         probed[s] = 0;
         tooLarge[s] = false;
-        if (sdOk)
+        drawProbeRow(s, "looking...", SCR_FG);
+        const int stored = FlashStore::usePsram() ? -1 : storeVariant(s);
+        if (stored >= 0)
+            available[s] = stored;
+        else if (!FlashStore::usePsram() && storeLeast(s) > FlashStore::room())
+        {
+            if (sdOk && setFolderThere(s))
+            {
+                tooLarge[s] = true;
+                tooLargeKB[s] = storeLeast(s) / 1024;
+            }
+        }
+        else if (sdOk)
         {
             setDir(s, dir, sizeof(dir));
             probed[s] = ra_probe((ra_set_id_t)s, &romIo, dir);
             available[s] = pickVariant(s, probed[s]);
-        }
-        // without PSRAM: the set in the flash store plays without the card,
-        // and is kept when the card has the same version
-        const int stored = FlashStore::usePsram() ? -1 : storeVariant(s);
-        if (stored >= 0)
-        {
-            const ra_files_t want = ra_variant_files((ra_set_id_t)s, stored);
-            if (available[s] < 0 || (probed[s] & want) == want)
-                available[s] = stored;
         }
         if (available[s] >= 0)
         {
             tooLarge[s] = false;
             printf("%-17s %s (%s)%s\n", ra_sets[s].title, ra_sets[s].variant_set[available[s]],
                    ra_sets[s].variant_name[available[s]], available[s] == stored ? ", in flash" : "");
+            drawProbeRow(s, available[s] == stored ? "in flash" : "found", SCR_OK);
         }
         else if (tooLarge[s])
         {
             printf("%-17s not offered: needs %lu KB of flash, this board has %lu KB\n", ra_sets[s].title,
                    (unsigned long)tooLargeKB[s], (unsigned long)flashRoomKB);
+            drawProbeRow(s, "too large", SCR_HI);
+            anyTooLarge = true;
         }
         else
         {
             printf("%-17s not found (%d files of it)\n", ra_sets[s].title, __builtin_popcountll(probed[s]));
+            drawProbeRow(s, "not found", SCR_DIM);
         }
+    }
+    if (anyTooLarge)
+    {
+        char buf[48];
+        snprintf(buf, sizeof(buf), "too large: more than the %lu KB of flash", (unsigned long)flashRoomKB);
+        screenText(1, PROBE_ROW + RA_SET_COUNT + 1, buf, SCR_HI, SCR_BG);
     }
 }
 
