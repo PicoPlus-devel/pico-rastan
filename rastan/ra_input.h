@@ -1,19 +1,30 @@
 /*
  * The controllers onto the cabinet, shared by the board (main.cpp) and the
- * host harness, so that both behave the same:
+ * host harness, so that both behave the same.
+ *
+ * The game reads the face buttons by role (ra_pads_roles()), named here as a
+ * pad with four face buttons has them in the SNES button layout:
  *
  *   d-pad        joystick (8-way)
- *   A            button 1, attack
+ *   Y            button 1, attack
  *   B            button 2, jump
- *   X or Y       button 1, attack
+ *   A or X       as Y
+ *
+ * A pad with two face buttons (NES) or a keyboard plays Y on its B and B on
+ * its A, so that B attacks and A jumps; so does a pad with four in the NES
+ * button layout (the Button Layout setting, NES by default), which plays A on
+ * its Y.
+ *
+ * The rest goes by the pad's own buttons:
  *   SELECT       coin, when released, unless another button was pressed
  *                while it was held (SELECT + START opens the settings menu)
  *   START        1 player start; START on the second controller: 2 players
- *   START + A    shows or hides the frame rate
+ *   START + A    shows or hides the frame rate; while START is held, the
+ *                face buttons do not play
  *
  * The second controller plays player 2; its SELECT inserts a coin in the
- * second slot, the same way. Rapid fire, when set for A: 4 frames pressed, 4
- * released.
+ * second slot, the same way. Rapid fire, when set (Rapid Fire on B, named
+ * for a NES pad), applies to Y: 4 frames pressed, 4 released.
  */
 #ifndef RA_INPUT_H
 #define RA_INPUT_H
@@ -52,9 +63,17 @@ typedef struct
  * released (after the settings menu, which returns with buttons still down). */
 void ra_pads_reset(ra_pads_t *s);
 
-/* One frame: the two controllers to RA_IN_* bits. *settings is set when
- * SELECT + START was pressed, *fps when START + A was. */
-uint32_t ra_pads_map(ra_pads_t *s, uint32_t p1, uint32_t p2, int rapid_a, int *settings, int *fps);
+/* A pad's buttons by role (see above): as they are for a pad with four face
+ * buttons in the SNES button layout (snes_layout), else B plays Y, A plays B
+ * and Y plays A. */
+uint32_t ra_pads_roles(uint32_t pad, int snes_layout);
+
+/* One frame: the two controllers to RA_IN_* bits. p1 and p2 are the pads'
+ * own buttons (coin, start, the menu), g1 and g2 the same by role
+ * (ra_pads_roles(), for each pad), which the game plays. *settings is set
+ * when SELECT + START was pressed, *fps when START + A was. */
+uint32_t ra_pads_map(ra_pads_t *s, uint32_t p1, uint32_t p2, uint32_t g1, uint32_t g2, int rapid, int *settings,
+                     int *fps);
 
 #ifdef __cplusplus
 }
