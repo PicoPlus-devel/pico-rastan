@@ -1,6 +1,6 @@
 # pico-rastan
 
-An emulator of the arcade game Rastan (Taito, 1987), known in Japan as Rastan Saga, for RP2350 boards with HDMI output.
+An emulator of the arcade game Rastan (Taito, 1987), known in Japan as Rastan Saga, for RP2350 boards with HDMI output. Besides HDMI, LCD screens are supported, starting with the Fruit Jam Touch Deck.
 
 # General Info
 
