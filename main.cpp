@@ -672,7 +672,7 @@ static void probeSets()
 // The DIP switches: rows of the settings menu while a set runs
 // (menuSetEmulatorOptions in menu.h), kept in a file per set,
 // GAMESAVEDIR/RASTAN/<folder>.DIP, with a line per variant,
-// "rastanu=fe ff": DSWA and DSWB, in hex. Saving a change restarts the game,
+// "rastanu=fe ff": DSWA and DSWB, in hex. A change restarts the game,
 // which then sees the switches from its start.
 // ---------------------------------------------------------------------------
 static void dipPath(char *buf, size_t n, int set)
