@@ -17,6 +17,7 @@ void splashPage(MenuGfx::Splash &page)
         {nullptr, "@adafruit"},
     };
     page.picture = &splashPicture;
+    page.clip = &splashPictureClip;
     page.title = "Pico-Rastan";
     page.subtitle = "Rastan arcade emulator";
     page.credits = credits;
