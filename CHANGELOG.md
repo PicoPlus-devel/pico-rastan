@@ -1,6 +1,6 @@
 # pico-rastan
 
-**v0.3** adds a graphical menu, with settings that open over the running game, three color themes and a splash screen with a tune.
+**v1.0** adds a graphical menu, with settings that open over the running game, three color themes and a splash screen with a tune.
 
 An emulator of the arcade game Rastan (Taito, 1987), known in Japan as Rastan Saga, for RP2350 boards with HDMI output. Besides HDMI, LCD screens are supported, starting with the Fruit Jam Touch Deck and the PicoPocket handhelds.
 
@@ -15,7 +15,7 @@ An emulator of the arcade game Rastan (Taito, 1987), known in Japan as Rastan Sa
 
 # Changelog
 
-## v0.3
+## v1.0
 
 <img src="https://github.com/PicoPlus-devel/pico-rastan/raw/main/docs/screenshots/graphical-menu.png" alt="The splash screen, the settings over a running game, the game's DIP switches and a message about the game files">
 
