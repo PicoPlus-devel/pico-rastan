@@ -81,7 +81,7 @@ static const ra_romfile_t files_rastan[] = {
     {"b04-15.8", 0x8838ecc5, 0x10000, RA_R_MAIN_ODD, 1, 0x10000, V8},
 }; /* 43 files */
 
-#define DIP_HELP(text) text ". Saving restarts game"
+#define DIP_HELP(text) text ". Restarts the game"
 #define DIP(label, text, port, mask, names, values) {label, DIP_HELP(text), port, mask, N(values), names, values}
 
 /* TAITO_COINAGE_WORLD */
